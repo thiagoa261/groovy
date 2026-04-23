@@ -40,6 +40,11 @@ class AuthService {
         }
     }
 
+    public boolean isAdmin(UUID userId) {
+        var user = userService.findById(userId)
+        return user != null && user.admin
+    }
+
     private String generateToken(UUID userId) {
         Date now = new Date()
         Date expiryDate = new Date(now.time + jwtExpiration)

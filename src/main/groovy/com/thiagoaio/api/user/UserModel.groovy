@@ -26,6 +26,9 @@ class UserModel {
     @Column(nullable = false)
     Boolean active = false
 
+    @Column(nullable = false)
+    Boolean admin = false
+
     @CreationTimestamp
     @JsonIgnore
     LocalDateTime createdAt

@@ -34,6 +34,16 @@ class AuthGuard implements HandlerInterceptor {
         String userId = authService.validateToken(token);
         if (!userId) return reject(response, HttpStatus.UNAUTHORIZED, "Token inválido ou expirado.");
 
+        if (handler instanceof HandlerMethod) {
+            HandlerMethod method = handler as HandlerMethod
+
+            boolean isAdminOnly = method.hasMethodAnnotation(AdminOnly) || method.beanType.isAnnotationPresent(AdminOnly)
+
+            if (isAdminOnly) {
+                if (!authService.isAdmin(UUID.fromString(userId))) return reject(response, HttpStatus.FORBIDDEN, "Acesso restrito a administradores.")
+            }
+        }
+
         request.setAttribute("userId", UUID.fromString(userId))
         return true
     }
