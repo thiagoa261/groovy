@@ -2,7 +2,7 @@
 
 API REST que recebe textos e indica **o quanto eles são similares** e **quais trechos têm em comum**. Ela funciona com 2 ou mais textos.
 
-O cálculo é feito por comparação de palavras e roda de forma assíncrona: a requisição entra numa fila no PostgreSQL e um worker processa em segundo plano.
+A análise é assíncrona: os textos são enviados e o resultado é consultado depois pelo `id` da análise.
 
 **Stack:** Groovy · Spring Boot 4 · PostgreSQL · Flyway · JWT
 
@@ -318,23 +318,3 @@ Os textos são referenciados pelo **índice** (`0`, `1`, `2`...) na ordem em que
 - `summary.averageSimilarity`: média da `similarity` de todos os pares.
 - `summary.mostSimilarPair`: o par mais parecido.
 - `sharedPassages`: trechos agrupados, indicando em quais textos cada um aparece (até 200, ordenados pelos que aparecem em mais textos).
-
-### Como a comparação funciona
-1. Os textos são quebrados em palavras: minúsculas, sem acento, no singular e sem pontuação. "Relatórios Anuais" e "relatório anual" contam como iguais.
-2. Um trecho em comum é uma sequência de pelo menos `minWords` palavras iguais e seguidas.
-3. Trechos separados por até `maxGap` palavras diferentes são exibidos como um só, mas as palavras diferentes não contam na porcentagem.
-
-**Limitação:** a comparação é por palavras. Paráfrases e sinônimos ("enviar" × "remeter") não são reconhecidos.
-
----
-
-## Fila de processamento
-
-A fila é a própria tabela `similarity_jobs` no PostgreSQL. Não há Redis nem RabbitMQ. Um worker busca os jobs pendentes com `FOR UPDATE SKIP LOCKED`, o que permite rodar várias instâncias da API sem que duas processem o mesmo job.
-
-| Propriedade | Padrão | Descrição |
-|---|---|---|
-| `similarity.worker.delay-ms` | `2000` | Espera entre uma verificação da fila e a próxima |
-| `similarity.worker.requeue-delay-ms` | `60000` | Intervalo da verificação de jobs travados |
-| `similarity.worker.timeout-minutes` | `10` | Tempo em `PROCESSING` para um job ser considerado travado e voltar para a fila |
-| `similarity.worker.max-attempts` | `3` | Tentativas antes de um job travado ser marcado como `FAILED` |
