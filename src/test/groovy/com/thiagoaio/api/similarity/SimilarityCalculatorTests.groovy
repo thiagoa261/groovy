@@ -46,7 +46,6 @@ class SimilarityCalculatorTests {
         var comTolerancia = SimilarityCalculator.calculate([a, b], ['A', 'B'], 4, 2).pairs[0]
         assertEquals(2, semTolerancia.matches.size())
         assertEquals(1, comTolerancia.matches.size())
-        // a tolerância junta o trecho, mas as palavras diferentes não contam como iguais
         assertEquals(semTolerancia.similarity, comTolerancia.similarity)
         assertTrue((comTolerancia.similarity as double) < 100d)
     }

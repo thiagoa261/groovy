@@ -70,10 +70,6 @@ class SimilarityService {
         }
     }
 
-    /**
-     * Retira o próximo job da fila (PENDING -> PROCESSING) numa transação curta.
-     * Retorna null se a fila estiver vazia.
-     */
     @Transactional
     UUID claimNextJob() {
         var job = similarityRepository.lockNextPending()

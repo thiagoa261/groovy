@@ -2,7 +2,7 @@
 
 API REST que recebe textos e indica **o quanto eles são similares** e **quais trechos têm em comum**. Ela funciona com 2 ou mais textos.
 
-O cálculo é puramente lógico (sem IA) e roda de forma assíncrona: a requisição entra numa fila no PostgreSQL e um worker processa em segundo plano.
+O cálculo é feito por comparação de palavras e roda de forma assíncrona: a requisição entra numa fila no PostgreSQL e um worker processa em segundo plano.
 
 **Stack:** Groovy · Spring Boot 4 · PostgreSQL · Flyway · JWT
 

@@ -6,21 +6,6 @@ import java.text.Normalizer
 import java.util.regex.Matcher
 import java.util.regex.Pattern
 
-/**
- * Cálculo de similaridade entre textos (puramente lógico, sem IA).
- *
- * 1. Tokeniza cada texto em palavras normalizadas (minúsculas, sem acento, no singular),
- *    guardando a posição (offset) de cada palavra no texto original.
- * 2. Para cada par encontra os trechos em comum: sequências de pelo menos `minWords`
- *    palavras iguais e consecutivas. Trechos separados por até `maxGap` palavras diferentes
- *    (pequenas edições) são unidos em um só trecho para exibição, mas as palavras diferentes
- *    não contam na porcentagem.
- * 3. Métricas por par:
- *    - similarity: % do conteúdo dos dois textos dentro de trechos em comum
- *    - coverageA / coverageB: % de cada texto coberto por trechos em comum com o outro
- *    - vocabulary: similaridade de cosseno do vocabulário (ignora ordem e stopwords)
- * 4. Com mais de 2 textos, agrupa os trechos iguais que aparecem em vários textos.
- */
 @CompileStatic
 class SimilarityCalculator {
 
@@ -28,7 +13,6 @@ class SimilarityCalculator {
     private static final Pattern MARKS = Pattern.compile(/\p{M}+/)
     private static final int MAX_SHARED_PASSAGES = 200
 
-    // palavras muito comuns: ignoradas no cálculo de vocabulário e na redução ao singular
     private static final Set<String> STOPWORDS = ([
             'a', 'o', 'as', 'os', 'um', 'uma', 'uns', 'umas', 'de', 'do', 'da', 'dos', 'das', 'em', 'no', 'na',
             'nos', 'nas', 'por', 'pelo', 'pela', 'pelos', 'pelas', 'para', 'com', 'sem', 'e', 'ou', 'que', 'se',
@@ -39,7 +23,6 @@ class SimilarityCalculator {
             'nesse', 'nessa', 'neste', 'nesta', 'desse', 'dessa', 'deste', 'desta', 'aquele', 'aquela'
     ] as Set<String>).asImmutable()
 
-    // artigos e contrações no plural (curtos demais para a regra geral de singular)
     private static final Map<String, String> SHORT_PLURALS = ([
             as: 'a', os: 'o', uns: 'um', umas: 'uma', dos: 'do', das: 'da', nos: 'no', nas: 'na',
             aos: 'ao', pelos: 'pelo', pelas: 'pela', seus: 'seu', suas: 'sua', eles: 'ele', elas: 'ela',
@@ -52,11 +35,10 @@ class SimilarityCalculator {
     }
 
     static class Match {
-        int a        // índice da primeira palavra no texto A
-        int b        // índice da primeira palavra no texto B
-        int lengthA  // palavras cobertas em A (inclui lacunas toleradas)
-        int lengthB  // palavras cobertas em B (inclui lacunas toleradas)
-        // partes realmente iguais [inícioA, inícioB, tamanho]; as lacunas entre elas não contam na %
+        int a
+        int b
+        int lengthA
+        int lengthB
         List<int[]> parts = []
     }
 
@@ -64,7 +46,6 @@ class SimilarityCalculator {
         List<List<Token>> tokens = texts.collect { String t -> tokenize(t) }
         int n = texts.size()
 
-        // marca, por texto, quais palavras estão em algum trecho compartilhado com qualquer outro texto
         List<boolean[]> shared = tokens.collect { List<Token> t -> new boolean[t.size()] }
         Map<String, Map<String, Object>> passages = new LinkedHashMap<>()
         List<Map<String, Object>> pairs = []
@@ -175,29 +156,19 @@ class SimilarityCalculator {
         return MARKS.matcher(decomposed).replaceAll('').toLowerCase(Locale.ROOT)
     }
 
-    /**
-     * Redução simples ao singular (baseada na etapa de plural do algoritmo RSLP).
-     * Não precisa ser perfeita: o importante é que singular e plural cheguem na mesma forma.
-     */
     static String singular(String w) {
         String shortPlural = SHORT_PLURALS.get(w)
         if (shortPlural != null) return shortPlural
         if (w.length() <= 3 || !w.endsWith('s') || STOPWORDS.contains(w) || Character.isDigit(w.charAt(0))) return w
-        if (w.endsWith('ns')) return w[0..-3] + 'm'                    // homens -> homem
-        if (w.endsWith('oes') || w.endsWith('aes')) return w[0..-4] + 'ao' // decisoes -> decisao
-        if (w.endsWith('ais') && w.length() > 4) return w[0..-3] + 'l'  // materiais -> material
-        if (w.endsWith('eis') && w.length() > 4) return w[0..-3] + 'l'  // papeis -> papel
-        if (w.endsWith('res') && w.length() > 4) return w[0..-3]        // autores -> autor
+        if (w.endsWith('ns')) return w[0..-3] + 'm'
+        if (w.endsWith('oes') || w.endsWith('aes')) return w[0..-4] + 'ao'
+        if (w.endsWith('ais') && w.length() > 4) return w[0..-3] + 'l'
+        if (w.endsWith('eis') && w.length() > 4) return w[0..-3] + 'l'
+        if (w.endsWith('res') && w.length() > 4) return w[0..-3]
         if (w.endsWith('ss') || w.endsWith('us') || w.endsWith('is')) return w
-        return w[0..-2]                                                 // processos -> processo
+        return w[0..-2]
     }
 
-    /**
-     * Encontra trechos em comum de no mínimo `minWords` palavras.
-     * Indexa todos os n-gramas de B; percorre A e, a cada n-grama encontrado em B,
-     * estende o trecho enquanto as palavras continuarem iguais e fica com o maior.
-     * Depois une trechos vizinhos separados por até `maxGap` palavras diferentes.
-     */
     static List<Match> findMatches(List<Token> a, List<Token> b, int minWords, int maxGap = 0) {
         List<Match> matches = []
         if (a.size() < minWords || b.size() < minWords) return matches

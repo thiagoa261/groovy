@@ -7,11 +7,6 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 
-/**
- * Consumidor da fila. A fila é a própria tabela similarity_jobs no Postgres:
- * a cada intervalo o worker esvazia os jobs PENDING, um por vez.
- * Pode rodar em várias instâncias da API ao mesmo tempo (FOR UPDATE SKIP LOCKED).
- */
 @Component
 class SimilarityWorker {
 
@@ -33,7 +28,6 @@ class SimilarityWorker {
             try {
                 similarityService.processJob(id)
             } catch (Exception e) {
-                // se falhar fora do cálculo (ex.: banco), o job fica em PROCESSING e é recuperado pelo requeue
                 log.error("Erro ao processar análise {}", id, e)
             }
         }

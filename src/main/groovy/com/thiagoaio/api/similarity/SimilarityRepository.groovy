@@ -13,11 +13,6 @@ interface SimilarityRepository extends JpaRepository<SimilarityJobModel, UUID> {
 
     SimilarityJobModel findByIdAndUserId(UUID id, UUID userId)
 
-    /**
-     * Pega o próximo job pendente e trava a linha.
-     * SKIP LOCKED faz com que vários workers (ou várias instâncias da API)
-     * nunca peguem o mesmo job: quem chegar depois pula a linha travada.
-     */
     @Query(value = """
         SELECT * FROM similarity_jobs
         WHERE status = 'PENDING'
@@ -27,10 +22,6 @@ interface SimilarityRepository extends JpaRepository<SimilarityJobModel, UUID> {
     """, nativeQuery = true)
     SimilarityJobModel lockNextPending()
 
-    /**
-     * Jobs que ficaram presos em PROCESSING (ex.: a API caiu no meio do processamento)
-     * voltam para a fila, ou falham se já passaram do limite de tentativas.
-     */
     @Modifying
     @Query(value = """
         UPDATE similarity_jobs
