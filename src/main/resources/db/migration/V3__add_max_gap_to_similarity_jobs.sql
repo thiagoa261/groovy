@@ -1,0 +1,1 @@
+ALTER TABLE similarity_jobs ADD COLUMN max_gap INTEGER NOT NULL DEFAULT 2;
