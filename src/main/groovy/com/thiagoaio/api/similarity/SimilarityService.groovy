@@ -1,8 +1,10 @@
 package com.thiagoaio.api.similarity
 
 import com.thiagoaio.api.similarity.dto.SimilarityDto
+import com.thiagoaio.api.user.UserService
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Service
@@ -15,6 +17,9 @@ class SimilarityService {
 
     @Autowired
     private SimilarityRepository similarityRepository
+
+    @Autowired
+    private UserService userService
 
     ResponseEntity<?> createJob(UUID userId, SimilarityDto body) {
         try {
@@ -36,12 +41,19 @@ class SimilarityService {
     }
 
     @Transactional(readOnly = true)
-    ResponseEntity<?> listJobs(UUID userId, int page, int size) {
+    ResponseEntity<?> listJobs(UUID userId, int page, int size, UUID filterUserId) {
         try {
             if (page < 0) return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("page deve ser maior ou igual a 0.")
             if (size < 1 || size > 100) return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("size deve estar entre 1 e 100.")
 
-            var jobs = similarityRepository.findAllByUserIdOrderByCreatedAtDesc(userId, PageRequest.of(page, size))
+            boolean admin = isAdmin(userId)
+            if (!admin && filterUserId != null && filterUserId != userId)
+                return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Acesso restrito a administradores.")
+
+            UUID ownerId = admin ? filterUserId : userId
+            var jobs = ownerId != null
+                    ? similarityRepository.findAllByUserIdOrderByCreatedAtDesc(ownerId, PageRequest.of(page, size))
+                    : similarityRepository.findAll(PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, 'createdAt')))
             return ResponseEntity.status(HttpStatus.OK).body([
                     content      : jobs.content.collect { toSummary(it) },
                     page         : jobs.number,
@@ -57,7 +69,9 @@ class SimilarityService {
     @Transactional(readOnly = true)
     ResponseEntity<?> getJob(UUID userId, UUID id) {
         try {
-            var job = similarityRepository.findByIdAndUserId(id, userId)
+            var job = isAdmin(userId)
+                    ? similarityRepository.findById(id).orElse(null)
+                    : similarityRepository.findByIdAndUserId(id, userId)
             if (job == null) return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Análise não encontrada.")
 
             var response = toSummary(job)
@@ -109,9 +123,15 @@ class SimilarityService {
         return similarityRepository.requeueStuckJobs(timeoutMinutes, maxAttempts)
     }
 
+    private boolean isAdmin(UUID userId) {
+        var user = userService.findById(userId)
+        return user != null && user.admin
+    }
+
     private static Map<String, Object> toSummary(SimilarityJobModel job) {
         return [
                 id        : job.id,
+                userId    : job.userId,
                 status    : job.status,
                 minWords  : job.minWords,
                 maxGap    : job.maxGap,

@@ -21,9 +21,10 @@ class SimilarityController {
     public listJobs(
             @RequestAttribute('userId') UUID userId,
             @RequestParam(name = 'page', defaultValue = '0') int page,
-            @RequestParam(name = 'size', defaultValue = '20') int size
+            @RequestParam(name = 'size', defaultValue = '20') int size,
+            @RequestParam(name = 'userId', required = false) UUID filterUserId
     ) {
-        return similarityService.listJobs(userId, page, size)
+        return similarityService.listJobs(userId, page, size, filterUserId)
     }
 
     @GetMapping('/{id}')

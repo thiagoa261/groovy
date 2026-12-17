@@ -162,7 +162,7 @@ Envia os textos para análise. O cálculo é assíncrono: a resposta traz o `id`
 ---
 
 ### `GET /similarity/{id}`
-Consulta uma análise. Cada usuário só vê as próprias análises.
+Consulta uma análise. O usuário comum só vê as próprias análises; a de outro usuário devolve `404`. O **administrador** vê a de qualquer usuário.
 
 O `status` passa por `PENDING` → `PROCESSING` → `DONE` (ou `FAILED`). Consulte de tempos em tempos (por exemplo, a cada 1–2 segundos) até chegar em `DONE` ou `FAILED`. Enquanto não terminar, `result` vem `null`.
 
@@ -170,6 +170,7 @@ O `status` passa por `PENDING` → `PROCESSING` → `DONE` (ou `FAILED`). Consul
 ```json
 {
   "id": "d4040b7c-72b2-489e-8f81-f4f2524ec484",
+  "userId": "5ae0ed31-62cf-419a-82b3-9c0186728152",
   "status": "DONE",
   "minWords": 4,
   "maxGap": 2,
@@ -259,12 +260,16 @@ O `status` passa por `PENDING` → `PROCESSING` → `DONE` (ou `FAILED`). Consul
 ---
 
 ### `GET /similarity?page=0&size=20`
-Lista as análises do usuário, da mais recente para a mais antiga, sem os textos nem o resultado.
+Lista análises, da mais recente para a mais antiga, sem os textos nem o resultado.
+
+- **Usuário comum:** lista só as próprias análises.
+- **Administrador:** lista as análises de todos os usuários, ou de um só com `?userId=`.
 
 | Parâmetro | Padrão | Regra |
 |---|---|---|
 | `page` | `0` | ≥ 0 |
 | `size` | `20` | 1 a 100 |
+| `userId` | — | Filtra por dono. Para usuário comum, só aceita o próprio id; outro id devolve `403` |
 
 **Resposta `200`**
 ```json
@@ -272,6 +277,7 @@ Lista as análises do usuário, da mais recente para a mais antiga, sem os texto
   "content": [
     {
       "id": "d4040b7c-72b2-489e-8f81-f4f2524ec484",
+      "userId": "5ae0ed31-62cf-419a-82b3-9c0186728152",
       "status": "DONE",
       "minWords": 4,
       "maxGap": 2,
