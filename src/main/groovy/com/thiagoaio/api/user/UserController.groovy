@@ -14,6 +14,7 @@ class UserController {
     @Autowired
     private UserService userService
 
+    @AdminOnly
     @PostMapping()
     public createUser(@Valid @RequestBody UserDto body) {
         return userService.createUser(body)

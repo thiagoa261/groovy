@@ -81,7 +81,7 @@ Rota pública. Só usuários ativos conseguem logar.
 ---
 
 ### `POST /users`
-Cria um usuário. O usuário nasce **inativo** e precisa ser ativado por um administrador.
+Cria um usuário. **Somente administrador.** O usuário nasce **inativo** e precisa ser ativado com `PATCH /users/status`.
 
 **Payload**
 ```json
