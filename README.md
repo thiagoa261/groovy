@@ -81,24 +81,28 @@ Rota pública. Só usuários ativos conseguem logar.
 ---
 
 ### `POST /users`
-Cria um usuário. **Somente administrador.** O usuário nasce **inativo** e precisa ser ativado com `PATCH /users/status`.
+Cria um usuário. **Somente administrador.**
 
 **Payload**
 ```json
 {
   "name": "Maria",
   "email": "maria@email.com",
-  "password": "senha123"
+  "password": "senha123",
+  "active": true
 }
 ```
+
+`active` é opcional. Se não for enviado, o usuário nasce **inativo** e pode ser ativado depois com `PATCH /users/status`.
 
 **Resposta `201`**
 ```json
 {
+  "id": "3f1c2a9e-5b7d-4c1e-9a2b-8d6f0e4c7a11",
   "name": "Maria",
   "email": "maria@email.com",
   "password": "$2a$12$...",
-  "active": false,
+  "active": true,
   "admin": false
 }
 ```

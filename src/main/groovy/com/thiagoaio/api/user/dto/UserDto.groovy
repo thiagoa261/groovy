@@ -14,4 +14,6 @@ class UserDto {
 
     @NotBlank(message = 'Senha é obrigatória')
     String password
+
+    Boolean active = false
 }

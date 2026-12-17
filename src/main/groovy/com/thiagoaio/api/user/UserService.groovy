@@ -31,7 +31,7 @@ class UserService {
                     name: user.getName(),
                     email: user.getEmail(),
                     password: Utils.hashString(user.getPassword()),
-                    active: false,
+                    active: user.getActive() ?: false,
             )
 
             var newUser = userRepository.save(userModel);

@@ -11,7 +11,6 @@ class UserModel {
 
     @Id
     @GeneratedValue
-    @JsonIgnore
     UUID id
 
     @Column(nullable = false)
