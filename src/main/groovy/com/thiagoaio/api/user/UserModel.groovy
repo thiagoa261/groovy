@@ -20,6 +20,7 @@ class UserModel {
     String email
 
     @Column(nullable = false)
+    @JsonIgnore
     String password
 
     @Column(nullable = false)

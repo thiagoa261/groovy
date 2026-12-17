@@ -101,7 +101,6 @@ Cria um usuário. **Somente administrador.**
   "id": "3f1c2a9e-5b7d-4c1e-9a2b-8d6f0e4c7a11",
   "name": "Maria",
   "email": "maria@email.com",
-  "password": "$2a$12$...",
   "active": true,
   "admin": false
 }
